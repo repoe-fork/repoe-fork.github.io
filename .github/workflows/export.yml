@@ -82,7 +82,7 @@ jobs:
           poetry run generate-schema-doc --config footer_show_time=false RePoE/schema ../poe1/data/data-formats
         working-directory: RePoE
       - name: run export
-        run: poetry run repoe all -l all -o ../poe1/data
+        run: poetry run repoe all -l all -o ../poe1/data -f "https://patch.poecdn.com/${{ needs.version.outputs.version }}/"
         working-directory: RePoE
       - name: update exported-version.txt
         run: echo "${{ needs.version.outputs.version }}" > exported-version.txt
