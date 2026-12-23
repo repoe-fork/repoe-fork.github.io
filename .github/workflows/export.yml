@@ -71,6 +71,15 @@ jobs:
         with:
           python-version: "3.13"
           cache: poetry
+      - name: prepare CDN download cache
+        run: mkdir -p "$RUNNER_TEMP/repoe-cdn-cache"
+      - name: restore CDN download cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/repoe-cdn-cache
+          key: poe1-cdn-${{ needs.version.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            poe1-cdn-${{ needs.version.outputs.version }}-
       - name: clean data dir
         run: find poe1/data '(' -name '*.json' -not -path '*/pob/*' -o -name '*.html' -o -name '*.txt' ')' -delete -print | wc -l
       - run: poetry install
@@ -82,8 +91,14 @@ jobs:
           poetry run generate-schema-doc --config footer_show_time=false RePoE/schema ../poe1/data/data-formats
         working-directory: RePoE
       - name: run export
-        run: poetry run repoe all -l all -o ../poe1/data -f "https://patch.poecdn.com/${{ needs.version.outputs.version }}/"
+        run: poetry run repoe all -l all -o ../poe1/data --cache-dir "$RUNNER_TEMP/repoe-cdn-cache" -f "https://patch.poecdn.com/${{ needs.version.outputs.version }}/"
         working-directory: RePoE
+      - name: save CDN download cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/repoe-cdn-cache
+          key: poe1-cdn-${{ needs.version.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: update exported-version.txt
         run: echo "${{ needs.version.outputs.version }}" > exported-version.txt
         working-directory: poe1
